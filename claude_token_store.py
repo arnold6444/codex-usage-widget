@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 from ctypes import wintypes
 from typing import Optional
 
@@ -45,6 +46,32 @@ class _Credential(ctypes.Structure):
 def looks_like_token(value: str) -> bool:
     value = value.strip()
     return value.startswith(TOKEN_PREFIX) and len(value) > 40 and " " not in value
+
+
+# The token, possibly wrapped by the terminal: its pieces may be split by
+# spaces or a single line break. A blank line ends it.
+_TOKEN_RE = re.compile(r"sk-ant-[A-Za-z0-9_\-]+(?:[ \t]*(?:\r?\n)?[ \t]*[A-Za-z0-9_\-]+)*")
+
+# `claude setup-token` tokens seen so far are about 108 characters; anything
+# much shorter was almost certainly copied only in part.
+LIKELY_FULL_TOKEN_LENGTH = 90
+
+
+def extract_token(text: Optional[str]) -> Optional[str]:
+    """Find the token in whatever was copied or pasted, or ``None``.
+
+    A copy from the terminal can carry a leading space, the line wrapped in
+    the middle of the token, bracketed-paste markers, or the whole
+    ``export CLAUDE_CODE_OAUTH_TOKEN=...`` line around it.
+    """
+
+    if not text:
+        return None
+    match = _TOKEN_RE.search(text)
+    if match is None:
+        return None
+    token = "".join(match.group(0).split())
+    return token if looks_like_token(token) else None
 
 
 def _advapi() -> Optional[ctypes.WinDLL]:

@@ -62,7 +62,7 @@ Claude CLI의 일반 로그인은 갱신 토큰이 만료되면 저절로 끝나
 python setup_claude_token.py
 ```
 
-`claude setup-token`이 실행되면 브라우저에서 승인하고, 화면에 나온 `sk-ant-...` 토큰을 붙여넣으면 됩니다(입력이 화면에 보이지 않음). 토큰은 Windows 자격 증명 관리자(`CodexUsageWidget/ClaudeOAuthToken`)에 저장되고, 위젯은 `claude` 하위 프로세스의 환경 변수로만 넘깁니다. 화면이나 로그에는 출력하지 않습니다.
+`claude setup-token`이 실행되면 브라우저에서 승인합니다. 화면에 나온 토큰은 두 줄로 나뉘어 보일 수 있으니 `Your OAuth token` 줄부터 `Store this token` 줄까지 드래그해 복사(Ctrl+C)하고 Enter만 누르세요. 스크립트가 클립보드에서 토큰만 골라 읽고, 저장 후 클립보드를 비웁니다(터미널 붙여넣기는 제어 문자가 섞여 실패할 수 있음). 이미 만든 토큰을 쓸 때는 `--stored`로 실행합니다. 조회 확인에 실패한 토큰은 저장하지 않고 지웁니다. 토큰은 Windows 자격 증명 관리자(`CodexUsageWidget/ClaudeOAuthToken`)에 저장되고, 위젯은 `claude` 하위 프로세스의 환경 변수로만 넘깁니다. 화면이나 로그에는 출력하지 않습니다.
 
 - 일반 로그인이 살아 있으면: 지금처럼 무료 사용량 API를 2분마다 씁니다.
 - 일반 로그인이 만료되면: 장기 토큰으로 5분마다 Haiku 한 단어 턴을 실행하고, 그 응답의 `rate_limit_event`(5시간·주간 사용률)를 읽습니다. 한 번에 약 $0.0015 상당입니다. 장기 토큰은 추론 전용이라 `get_usage`가 사용률을 숨기므로, 응답 이벤트에서 직접 읽습니다.
