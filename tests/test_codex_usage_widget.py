@@ -25,7 +25,7 @@ from claude_usage_client import (
     parse_iso_timestamp,
     parse_limit_window,
 )
-from claude_token_store import delete_token, read_token, write_token
+from claude_token_store import delete_token, extract_token, read_token, write_token
 from claude_usage_client import rate_limits_from_event
 from usage_alerts import AlertTracker, describe_alert
 from codex_usage_widget import (
@@ -1845,6 +1845,31 @@ class ClaudeTokenFallbackTests(unittest.TestCase):
 
         self.assertNotIn(FAKE_TOKEN, " ".join(captured["command"]))
         self.assertEqual(captured["env"]["CLAUDE_CODE_OAUTH_TOKEN"], FAKE_TOKEN)
+
+    def test_extract_token_from_messy_copies(self):
+        self.assertEqual(extract_token(FAKE_TOKEN), FAKE_TOKEN)
+        self.assertEqual(extract_token(f"  {FAKE_TOKEN}\r\n"), FAKE_TOKEN)
+        # Bracketed-paste markers around the paste.
+        self.assertEqual(extract_token(f"\x1b[200~{FAKE_TOKEN}\x1b[201~"), FAKE_TOKEN)
+        # The whole export line copied.
+        self.assertEqual(
+            extract_token(f"export CLAUDE_CODE_OAUTH_TOKEN={FAKE_TOKEN}"), FAKE_TOKEN
+        )
+        # Wrapped onto the next line by the terminal, then a blank line.
+        half = len(FAKE_TOKEN) // 2
+        screen = (
+            " Your OAuth token (valid for 1 year):\n\n"
+            f" {FAKE_TOKEN[:half]}\n {FAKE_TOKEN[half:]}\n\n"
+            " Store this token securely.\n"
+        )
+        self.assertEqual(extract_token(screen), FAKE_TOKEN)
+        # Wrapped lines copied back as one line with a space between.
+        self.assertEqual(
+            extract_token(f" {FAKE_TOKEN[:half]} {FAKE_TOKEN[half:]}\r\n\r\n Store"),
+            FAKE_TOKEN,
+        )
+        for junk in (None, "", "\x16", "sk-ant-short", "not a token"):
+            self.assertIsNone(extract_token(junk))
 
     @unittest.skipUnless(sys.platform == "win32", "Windows Credential Manager")
     def test_token_store_round_trip(self):
